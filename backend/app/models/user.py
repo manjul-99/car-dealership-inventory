@@ -1,4 +1,5 @@
 from sqlalchemy import Boolean, Column, DateTime, Integer, String, func
+from sqlalchemy.orm import relationship
 from app.core.database import Base
 
 
@@ -22,3 +23,5 @@ class User(Base):
         onupdate=func.now(),
         nullable=False,
     )
+
+    cars = relationship("Car", back_populates="created_by", cascade="all, delete-orphan")

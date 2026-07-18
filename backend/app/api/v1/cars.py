@@ -83,7 +83,7 @@ def create_car(
             detail=f"A vehicle with VIN '{car_in.vin}' already exists in inventory.",
         )
 
-    return car_crud.create(db, obj_in=car_in)
+    return car_crud.create_with_owner(db, obj_in=car_in, owner_id=current_user.id)
 
 
 @router.put("/{car_id}", response_model=schemas.Car)

@@ -12,6 +12,17 @@ class CRUDCar(CRUDBase[Car, CarCreate, CarUpdate]):
         """Retrieve a vehicle by its unique VIN."""
         return db.query(self.model).filter(self.model.vin == vin).first()
 
+    def create_with_owner(
+        self, db: Session, *, obj_in: CarCreate, owner_id: int
+    ) -> Car:
+        """Create a new car record with the creator user ID."""
+        obj_in_data = obj_in.model_dump()
+        db_obj = self.model(**obj_in_data, created_by_id=owner_id)
+        db.add(db_obj)
+        db.commit()
+        db.refresh(db_obj)
+        return db_obj
+
     def get_multi_filtered(
         self,
         db: Session,

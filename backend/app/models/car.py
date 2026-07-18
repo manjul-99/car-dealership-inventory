@@ -1,4 +1,5 @@
-from sqlalchemy import Column, DateTime, Integer, Numeric, String, func
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, Numeric, String, func
+from sqlalchemy.orm import relationship
 from app.core.database import Base
 
 
@@ -25,3 +26,8 @@ class Car(Base):
         onupdate=func.now(),
         nullable=False,
     )
+
+    created_by_id = Column(
+        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_by = relationship("User", back_populates="cars")
