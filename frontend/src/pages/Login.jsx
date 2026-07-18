@@ -38,17 +38,18 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-darkBg flex items-center justify-center px-4 relative overflow-hidden">
+    <div className="min-h-screen bg-[#090d16] flex items-center justify-center px-4 relative overflow-hidden">
       {/* Background gradients for premium aesthetic */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      <div className="absolute top-10 left-10 w-[500px] h-[500px] bg-blue-600/10 rounded-full blur-[120px] pointer-events-none animate-float"></div>
+      <div className="absolute bottom-10 right-10 w-[500px] h-[500px] bg-indigo-600/10 rounded-full blur-[120px] pointer-events-none animate-float-delayed"></div>
+      <div className="absolute top-1/2 left-1/3 w-[300px] h-[300px] bg-violet-600/5 rounded-full blur-[100px] pointer-events-none"></div>
 
-      <div className="w-full max-w-md bg-cardBg border border-borderBg/50 backdrop-blur-md rounded-2xl shadow-2xl p-8 relative z-10">
+      <div className="w-full max-w-md glass-panel rounded-3xl shadow-2xl p-10 relative z-10 border border-slate-800/60">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-extrabold tracking-tight bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">
+          <h1 className="text-3xl font-black tracking-tight bg-gradient-to-r from-blue-400 via-indigo-400 to-violet-400 bg-clip-text text-transparent">
             Dealership OS
           </h1>
-          <p className="text-slate-400 mt-2">
+          <p className="text-slate-400 mt-2 text-sm">
             {isLogin
               ? "Sign in to manage inventory & sales"
               : "Register a new salesperson account"}
@@ -57,10 +58,10 @@ const Login = () => {
 
         {error && (
           <div
-            className={`p-3 rounded-lg mb-6 text-sm font-medium ${
+            className={`p-3 rounded-xl mb-6 text-sm font-semibold border ${
               error.includes("successful")
-                ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-                : "bg-rose-500/15 text-rose-400 border border-rose-500/30"
+                ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                : "bg-rose-500/10 text-rose-400 border-rose-500/20"
             }`}
           >
             {error}
@@ -70,7 +71,7 @@ const Login = () => {
         <form onSubmit={handleSubmit} className="space-y-6">
           {!isLogin && (
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5 ml-1">
                 Full Name
               </label>
               <input
@@ -79,13 +80,13 @@ const Login = () => {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="John Doe"
-                className="w-full px-4 py-2.5 bg-darkBg border border-borderBg rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 text-slate-200 transition"
+                className="w-full px-4 py-3 glass-input rounded-xl text-slate-200 placeholder-slate-500 focus:outline-none text-sm transition"
               />
             </div>
           )}
 
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-1">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5 ml-1">
               Email Address
             </label>
             <input
@@ -94,12 +95,12 @@ const Login = () => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@dealership.com"
-              className="w-full px-4 py-2.5 bg-darkBg border border-borderBg rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 text-slate-200 transition"
+              className="w-full px-4 py-3 glass-input rounded-xl text-slate-200 placeholder-slate-500 focus:outline-none text-sm transition"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-1">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5 ml-1">
               Password
             </label>
             <input
@@ -109,14 +110,14 @@ const Login = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full px-4 py-2.5 bg-darkBg border border-borderBg rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 text-slate-200 transition"
+              className="w-full px-4 py-3 glass-input rounded-xl text-slate-200 placeholder-slate-500 focus:outline-none text-sm transition"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition transform active:scale-95 duration-150 flex items-center justify-center disabled:opacity-50"
+            className="w-full py-3.5 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/10 hover:shadow-indigo-500/20 transition transform active:scale-[0.98] duration-150 flex items-center justify-center disabled:opacity-50 text-sm cursor-pointer"
           >
             {loading ? (
               <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
@@ -128,13 +129,13 @@ const Login = () => {
           </button>
         </form>
 
-        <div className="mt-8 pt-6 border-t border-borderBg/50 text-center">
+        <div className="mt-8 pt-6 border-t border-slate-800/60 text-center">
           <button
             onClick={() => {
               setIsLogin(!isLogin);
               setError("");
             }}
-            className="text-sm font-medium text-blue-400 hover:text-blue-300 transition"
+            className="text-xs font-semibold text-blue-400 hover:text-blue-300 transition cursor-pointer"
           >
             {isLogin
               ? "New here? Create salesperson account"
