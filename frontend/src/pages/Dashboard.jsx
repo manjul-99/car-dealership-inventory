@@ -36,6 +36,16 @@ const Dashboard = () => {
   // Restock states
   const [restockQty, setRestockQty] = useState(1);
 
+  // Toast state
+  const [toast, setToast] = useState(null);
+
+  const showToast = (message, type = "success") => {
+    setToast({ message, type });
+    setTimeout(() => {
+      setToast(null);
+    }, 4000);
+  };
+
   // Fetch cars from API
   const fetchCars = async () => {
     setLoading(true);
@@ -75,9 +85,10 @@ const Dashboard = () => {
   const handlePurchase = async (carId) => {
     try {
       await api.post(`/cars/${carId}/purchase`);
+      showToast("Purchase completed successfully!", "success");
       fetchCars();
     } catch (err) {
-      alert(err.response?.data?.detail || "Purchase failed.");
+      showToast(err.response?.data?.detail || "Purchase failed.", "error");
     }
   };
 
@@ -86,9 +97,10 @@ const Dashboard = () => {
     if (window.confirm("Are you sure you want to delete this vehicle?")) {
       try {
         await api.delete(`/cars/${carId}`);
+        showToast("Vehicle record deleted successfully!", "success");
         fetchCars();
       } catch (err) {
-        alert(err.response?.data?.detail || "Deletion failed.");
+        showToast(err.response?.data?.detail || "Deletion failed.", "error");
       }
     }
   };
@@ -103,9 +115,10 @@ const Dashboard = () => {
       setIsRestockOpen(false);
       setSelectedCar(null);
       setRestockQty(1);
+      showToast("Inventory stock updated successfully!", "success");
       fetchCars();
     } catch (err) {
-      alert(err.response?.data?.detail || "Restock failed.");
+      showToast(err.response?.data?.detail || "Restock failed.", "error");
     }
   };
 
@@ -158,14 +171,16 @@ const Dashboard = () => {
     try {
       if (selectedCar) {
         await api.put(`/cars/${selectedCar.id}`, payload);
+        showToast("Vehicle details updated successfully!", "success");
       } else {
         await api.post("/cars/", payload);
+        showToast("Vehicle registered successfully!", "success");
       }
       setIsFormOpen(false);
       setSelectedCar(null);
       fetchCars();
     } catch (err) {
-      alert(err.response?.data?.detail || "Failed to save record.");
+      showToast(err.response?.data?.detail || "Failed to save record.", "error");
     }
   };
 
@@ -392,8 +407,20 @@ const Dashboard = () => {
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
             </div>
           ) : cars.length === 0 ? (
-            <div className="text-center py-12 bg-cardBg border border-borderBg/50 rounded-2xl">
-              <p className="text-slate-400">No vehicles match the selected filters.</p>
+            <div className="text-center py-16 px-4 bg-cardBg border border-borderBg/50 rounded-2xl shadow-lg flex flex-col items-center justify-center space-y-4">
+              <div className="p-4 bg-slate-800 rounded-full border border-borderBg/30">
+                <svg className="w-12 h-12 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="m21 21-6-6m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" />
+                </svg>
+              </div>
+              <h3 className="text-xl font-bold text-white">No Vehicles Found</h3>
+              <p className="text-slate-400 max-w-sm">We couldn't find any vehicles matching your search criteria. Try modifying your filters or clear them to start over.</p>
+              <button
+                onClick={handleResetFilters}
+                className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-sm shadow transition"
+              >
+                Clear Filters
+              </button>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -757,6 +784,50 @@ const Dashboard = () => {
               </div>
             </form>
           </div>
+        </div>
+      )}
+
+      {/* Toast Notification */}
+      {toast && (
+        <div
+          className={`fixed bottom-5 right-5 z-50 px-5 py-3.5 rounded-xl shadow-2xl flex items-center gap-3 border transition duration-300 transform translate-y-0 scale-100 ${
+            toast.type === "success"
+              ? "bg-emerald-950/90 text-emerald-400 border-emerald-500/30"
+              : "bg-rose-950/90 text-rose-400 border-rose-500/30"
+          }`}
+        >
+          <span>
+            {toast.type === "success" ? (
+              <svg
+                className="w-5 h-5 text-emerald-400"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+                />
+              </svg>
+            ) : (
+              <svg
+                className="w-5 h-5 text-rose-400"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3Z"
+                />
+              </svg>
+            )}
+          </span>
+          <span className="font-semibold text-sm">{toast.message}</span>
         </div>
       )}
     </div>
