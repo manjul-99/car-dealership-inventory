@@ -1,5 +1,5 @@
 from typing import Any, List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from app import schemas
 from app.api import deps
@@ -160,6 +160,35 @@ def purchase_car(
     car.quantity -= 1
     if car.quantity == 0:
         car.status = "sold"
+
+    db.add(car)
+    db.commit()
+    db.refresh(car)
+    return car
+
+
+@router.post("/{car_id}/restock", response_model=schemas.Car)
+def restock_car(
+    *,
+    db: Session = Depends(deps.get_db),
+    car_id: int,
+    quantity: int = Query(..., ge=1, description="Quantity to add to inventory"),
+    current_user: User = Depends(deps.get_current_active_admin),
+) -> Any:
+    """Restock a vehicle, increasing its quantity.
+
+    If quantity becomes greater than 0, its status will be reset to 'available'.
+    """
+    car = car_crud.get(db, id=car_id)
+    if not car:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Vehicle not found",
+        )
+
+    car.quantity += quantity
+    if car.quantity > 0 and car.status == "sold":
+        car.status = "available"
 
     db.add(car)
     db.commit()

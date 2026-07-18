@@ -330,3 +330,103 @@ def test_purchase_car_flow(client, admin_token_headers, sales_token_headers):
     )
     assert purchase3.status_code == 400
     assert "out of stock" in purchase3.json()["detail"].lower()
+
+
+def test_restock_car_success(client, admin_token_headers):
+    """Test admin can restock a vehicle and reset its status from 'sold' to
+
+    'available'.
+    """
+    # Create a sold car (quantity = 0) as admin
+    car_data = {
+        "vin": "1HGCR2F8XJA000777",
+        "make": "Ford",
+        "model": "Explorer",
+        "year": 2020,
+        "price": 28000.00,
+        "mileage": 30000,
+        "color": "Blue",
+        "status": "sold",
+        "category": "SUV",
+        "quantity": 0,
+    }
+    create_response = client.post(
+        f"{settings.API_V1_STR}/cars/",
+        json=car_data,
+        headers=admin_token_headers,
+    )
+    car_id = create_response.json()["id"]
+    assert create_response.json()["status"] == "sold"
+    assert create_response.json()["quantity"] == 0
+
+    # Restock (successful)
+    response = client.post(
+        f"{settings.API_V1_STR}/cars/{car_id}/restock?quantity=5",
+        headers=admin_token_headers,
+    )
+    assert response.status_code == 200
+    json_data = response.json()
+    assert json_data["quantity"] == 5
+    assert json_data["status"] == "available"
+
+
+def test_restock_car_salesperson_forbidden(
+    client, admin_token_headers, sales_token_headers
+):
+    """Test salesperson is forbidden to restock vehicles."""
+    # Create car as admin
+    car_data = {
+        "vin": "1HGCR2F8XJA000778",
+        "make": "Ford",
+        "model": "Explorer",
+        "year": 2020,
+        "price": 28000.00,
+        "mileage": 30000,
+        "color": "Blue",
+        "status": "sold",
+        "category": "SUV",
+        "quantity": 0,
+    }
+    create_response = client.post(
+        f"{settings.API_V1_STR}/cars/",
+        json=car_data,
+        headers=admin_token_headers,
+    )
+    car_id = create_response.json()["id"]
+
+    # Try restocking as salesperson
+    response = client.post(
+        f"{settings.API_V1_STR}/cars/{car_id}/restock?quantity=5",
+        headers=sales_token_headers,
+    )
+    assert response.status_code == 403
+
+
+def test_restock_car_validation_error(client, admin_token_headers):
+    """Test restocking validation constraints (e.g. quantity < 1)."""
+    # Create car as admin
+    car_data = {
+        "vin": "1HGCR2F8XJA000779",
+        "make": "Ford",
+        "model": "Explorer",
+        "year": 2020,
+        "price": 28000.00,
+        "mileage": 30000,
+        "color": "Blue",
+        "status": "sold",
+        "category": "SUV",
+        "quantity": 0,
+    }
+    create_response = client.post(
+        f"{settings.API_V1_STR}/cars/",
+        json=car_data,
+        headers=admin_token_headers,
+    )
+    car_id = create_response.json()["id"]
+
+    # Restock with invalid quantity (e.g. 0) -> should fail validation (returns 422)
+    response = client.post(
+        f"{settings.API_V1_STR}/cars/{car_id}/restock?quantity=0",
+        headers=admin_token_headers,
+    )
+    assert response.status_code == 422
