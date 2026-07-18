@@ -29,6 +29,7 @@ class CRUDCar(CRUDBase[Car, CarCreate, CarUpdate]):
         *,
         make: Optional[str] = None,
         model: Optional[str] = None,
+        category: Optional[str] = None,
         min_year: Optional[int] = None,
         max_year: Optional[int] = None,
         max_price: Optional[float] = None,
@@ -47,6 +48,8 @@ class CRUDCar(CRUDBase[Car, CarCreate, CarUpdate]):
             query = query.filter(self.model.make.ilike(f"%{make}%"))
         if model:
             query = query.filter(self.model.model.ilike(f"%{model}%"))
+        if category:
+            query = query.filter(self.model.category.ilike(f"%{category}%"))
         if min_year:
             query = query.filter(self.model.year >= min_year)
         if max_year:
@@ -62,6 +65,7 @@ class CRUDCar(CRUDBase[Car, CarCreate, CarUpdate]):
                 self.model.model.ilike(f"%{search}%"),
                 self.model.vin.ilike(f"%{search}%"),
                 self.model.color.ilike(f"%{search}%"),
+                self.model.category.ilike(f"%{search}%"),
             )
             query = query.filter(search_filter)
 

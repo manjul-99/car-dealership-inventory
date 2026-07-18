@@ -20,6 +20,8 @@ class CarBase(BaseModel):
     status: Optional[str] = Field(
         default="available", pattern="^(available|reserved|sold)$"
     )
+    category: Optional[str] = None
+    quantity: Optional[int] = Field(None, ge=0)
 
 
 # Properties to receive via API on creation
@@ -31,6 +33,8 @@ class CarCreate(CarBase):
     price: Decimal = Field(..., ge=0)
     mileage: int = Field(..., ge=0)
     color: str
+    category: str
+    quantity: int = Field(default=1, ge=0)
 
 
 # Properties to receive via API on update

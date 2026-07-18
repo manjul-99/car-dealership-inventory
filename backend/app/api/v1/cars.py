@@ -16,6 +16,7 @@ def read_cars(
     limit: int = 100,
     make: Optional[str] = None,
     model: Optional[str] = None,
+    category: Optional[str] = None,
     min_year: Optional[int] = None,
     max_year: Optional[int] = None,
     max_price: Optional[float] = None,
@@ -33,6 +34,7 @@ def read_cars(
         limit=limit,
         make=make,
         model=model,
+        category=category,
         min_year=min_year,
         max_year=max_year,
         max_price=max_price,
@@ -129,3 +131,37 @@ def delete_car(
             detail="Vehicle not found",
         )
     return car_crud.remove(db, id=car_id)
+
+
+@router.post("/{car_id}/purchase", response_model=schemas.Car)
+def purchase_car(
+    *,
+    db: Session = Depends(deps.get_db),
+    car_id: int,
+    current_user: User = Depends(deps.get_current_active_user),
+) -> Any:
+    """Purchase a vehicle, decreasing quantity by 1.
+
+    If quantity reaches 0, the status is set to 'sold'.
+    """
+    car = car_crud.get(db, id=car_id)
+    if not car:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Vehicle not found",
+        )
+
+    if car.quantity <= 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot purchase: this vehicle is out of stock.",
+        )
+
+    car.quantity -= 1
+    if car.quantity == 0:
+        car.status = "sold"
+
+    db.add(car)
+    db.commit()
+    db.refresh(car)
+    return car

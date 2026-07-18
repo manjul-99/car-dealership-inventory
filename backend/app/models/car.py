@@ -17,6 +17,8 @@ class Car(Base):
     status = Column(
         String, default="available", nullable=False
     )  # Statuses: 'available', 'reserved', 'sold'
+    category = Column(String, nullable=False, default="Sedan")
+    quantity = Column(Integer, nullable=False, default=1)
     created_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

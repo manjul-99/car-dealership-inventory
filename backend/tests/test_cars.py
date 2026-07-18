@@ -4,7 +4,7 @@ from app.core.config import settings
 def test_create_car_by_admin(client, admin_token_headers):
     """Test admin can add a vehicle to the inventory."""
     car_data = {
-        "vin": "1HGCR2F8XJA000001",  # 17 alpha-numeric
+        "vin": "1HGCR2F8XJA000001",
         "make": "Honda",
         "model": "Accord",
         "year": 2018,
@@ -12,6 +12,8 @@ def test_create_car_by_admin(client, admin_token_headers):
         "mileage": 35000,
         "color": "Silver",
         "status": "available",
+        "category": "Sedan",
+        "quantity": 3,
     }
     response = client.post(
         f"{settings.API_V1_STR}/cars/",
@@ -22,6 +24,8 @@ def test_create_car_by_admin(client, admin_token_headers):
     json_data = response.json()
     assert json_data["vin"] == car_data["vin"]
     assert json_data["make"] == "Honda"
+    assert json_data["category"] == "Sedan"
+    assert json_data["quantity"] == 3
 
 
 def test_create_car_by_salesperson_forbidden(client, sales_token_headers):
@@ -35,6 +39,7 @@ def test_create_car_by_salesperson_forbidden(client, sales_token_headers):
         "mileage": 35000,
         "color": "Silver",
         "status": "available",
+        "category": "Sedan",
     }
     response = client.post(
         f"{settings.API_V1_STR}/cars/",
@@ -54,6 +59,7 @@ def test_create_car_duplicate_vin(client, admin_token_headers, db):
         "price": 24000.00,
         "mileage": 15000,
         "color": "Blue",
+        "category": "Sedan",
     }
     # Create the first one
     response = client.post(
@@ -74,10 +80,7 @@ def test_create_car_duplicate_vin(client, admin_token_headers, db):
 
 
 def test_read_cars_filtered(client, admin_token_headers, sales_token_headers):
-    """Test reading inventory with filters and search (accessible by
-
-    salesperson).
-    """
+    """Test reading inventory with filters and search."""
     # Seed cars as admin
     car1 = {
         "vin": "1HGCR2F8XJA000010",
@@ -87,6 +90,7 @@ def test_read_cars_filtered(client, admin_token_headers, sales_token_headers):
         "price": 32000.00,
         "mileage": 12000,
         "color": "Red",
+        "category": "Coupe",
     }
     car2 = {
         "vin": "1HGCR2F8XJA000020",
@@ -96,6 +100,17 @@ def test_read_cars_filtered(client, admin_token_headers, sales_token_headers):
         "price": 38000.00,
         "mileage": 8000,
         "color": "Black",
+        "category": "Coupe",
+    }
+    car3 = {
+        "vin": "1HGCR2F8XJA000030",
+        "make": "Toyota",
+        "model": "RAV4",
+        "year": 2022,
+        "price": 29000.00,
+        "mileage": 5000,
+        "color": "White",
+        "category": "SUV",
     }
     client.post(
         f"{settings.API_V1_STR}/cars/",
@@ -107,6 +122,11 @@ def test_read_cars_filtered(client, admin_token_headers, sales_token_headers):
         json=car2,
         headers=admin_token_headers,
     )
+    client.post(
+        f"{settings.API_V1_STR}/cars/",
+        json=car3,
+        headers=admin_token_headers,
+    )
 
     # Test filtering by make
     response = client.get(
@@ -116,6 +136,15 @@ def test_read_cars_filtered(client, admin_token_headers, sales_token_headers):
     assert response.status_code == 200
     assert len(response.json()) == 1
     assert response.json()[0]["model"] == "Mustang"
+
+    # Test filtering by category
+    response_cat = client.get(
+        f"{settings.API_V1_STR}/cars/?category=SUV",
+        headers=sales_token_headers,
+    )
+    assert response_cat.status_code == 200
+    assert len(response_cat.json()) == 1
+    assert response_cat.json()[0]["model"] == "RAV4"
 
     # Test filtering by search term (case-insensitive check on Camaro)
     response_search = client.get(
@@ -131,13 +160,14 @@ def test_update_car_as_admin(client, admin_token_headers):
     """Test admin can update details of a car."""
     # Create car as admin
     car_data = {
-        "vin": "1HGCR2F8XJA000030",
+        "vin": "1HGCR2F8XJA000031",
         "make": "Honda",
         "model": "Civic",
         "year": 2017,
         "price": 18000.00,
         "mileage": 50000,
         "color": "Gray",
+        "category": "Sedan",
     }
     create_response = client.post(
         f"{settings.API_V1_STR}/cars/",
@@ -147,7 +177,7 @@ def test_update_car_as_admin(client, admin_token_headers):
     car_id = create_response.json()["id"]
 
     # Update car
-    update_data = {"price": 17500.00, "status": "sold"}
+    update_data = {"price": 17500.00, "status": "sold", "quantity": 0}
     response = client.put(
         f"{settings.API_V1_STR}/cars/{car_id}",
         json=update_data,
@@ -157,6 +187,7 @@ def test_update_car_as_admin(client, admin_token_headers):
     json_data = response.json()
     assert json_data["price"] == "17500.00"
     assert json_data["status"] == "sold"
+    assert json_data["quantity"] == 0
 
 
 def test_update_car_as_salesperson_forbidden(
@@ -165,13 +196,14 @@ def test_update_car_as_salesperson_forbidden(
     """Test salesperson is forbidden to update vehicle details."""
     # Create car as admin
     car_data = {
-        "vin": "1HGCR2F8XJA000030",
+        "vin": "1HGCR2F8XJA000032",
         "make": "Honda",
         "model": "Civic",
         "year": 2017,
         "price": 18000.00,
         "mileage": 50000,
         "color": "Gray",
+        "category": "Sedan",
     }
     create_response = client.post(
         f"{settings.API_V1_STR}/cars/",
@@ -203,6 +235,7 @@ def test_delete_car_by_salesperson_forbidden(
         "price": 12000.00,
         "mileage": 85000,
         "color": "White",
+        "category": "Sedan",
     }
     create_response = client.post(
         f"{settings.API_V1_STR}/cars/",
@@ -230,6 +263,7 @@ def test_delete_car_by_admin_success(client, admin_token_headers):
         "price": 27000.00,
         "mileage": 22000,
         "color": "Green",
+        "category": "SUV",
     }
     create_response = client.post(
         f"{settings.API_V1_STR}/cars/",
@@ -245,3 +279,54 @@ def test_delete_car_by_admin_success(client, admin_token_headers):
     )
     assert response.status_code == 200
     assert response.json()["model"] == "Outback"
+
+
+def test_purchase_car_flow(client, admin_token_headers, sales_token_headers):
+    """Test purchasing a vehicle: quantity decrements, sets status to 'sold'
+
+    when quantity reaches 0.
+    """
+    # Create car with quantity = 2 as admin
+    car_data = {
+        "vin": "1HGCR2F8XJA000099",
+        "make": "Tesla",
+        "model": "Model 3",
+        "year": 2021,
+        "price": 45000.00,
+        "mileage": 10000,
+        "color": "Red",
+        "category": "Sedan",
+        "quantity": 2,
+    }
+    create_response = client.post(
+        f"{settings.API_V1_STR}/cars/",
+        json=car_data,
+        headers=admin_token_headers,
+    )
+    car_id = create_response.json()["id"]
+
+    # Purchase 1 (successful)
+    purchase1 = client.post(
+        f"{settings.API_V1_STR}/cars/{car_id}/purchase",
+        headers=sales_token_headers,
+    )
+    assert purchase1.status_code == 200
+    assert purchase1.json()["quantity"] == 1
+    assert purchase1.json()["status"] == "available"
+
+    # Purchase 2 (successful, quantity reaches 0, status becomes sold)
+    purchase2 = client.post(
+        f"{settings.API_V1_STR}/cars/{car_id}/purchase",
+        headers=sales_token_headers,
+    )
+    assert purchase2.status_code == 200
+    assert purchase2.json()["quantity"] == 0
+    assert purchase2.json()["status"] == "sold"
+
+    # Purchase 3 (fails due to out of stock)
+    purchase3 = client.post(
+        f"{settings.API_V1_STR}/cars/{car_id}/purchase",
+        headers=sales_token_headers,
+    )
+    assert purchase3.status_code == 400
+    assert "out of stock" in purchase3.json()["detail"].lower()
