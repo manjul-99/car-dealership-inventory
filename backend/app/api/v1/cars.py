@@ -63,18 +63,12 @@ def create_car(
     *,
     db: Session = Depends(deps.get_db),
     car_in: schemas.CarCreate,
-    current_user: User = Depends(deps.get_current_active_user),
+    current_user: User = Depends(deps.get_current_active_admin),
 ) -> Any:
     """Add a new vehicle to the inventory.
 
-    Requires role to be either 'admin' or 'salesperson'.
+    Requires 'admin' role.
     """
-    if current_user.role not in ["admin", "salesperson"]:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You do not have permission to add vehicles",
-        )
-
     # Check for unique VIN
     existing_car = car_crud.get_by_vin(db, vin=car_in.vin)
     if existing_car:
@@ -92,18 +86,12 @@ def update_car(
     db: Session = Depends(deps.get_db),
     car_id: int,
     car_in: schemas.CarUpdate,
-    current_user: User = Depends(deps.get_current_active_user),
+    current_user: User = Depends(deps.get_current_active_admin),
 ) -> Any:
     """Update details of an existing vehicle.
 
-    Requires role to be either 'admin' or 'salesperson'.
+    Requires 'admin' role.
     """
-    if current_user.role not in ["admin", "salesperson"]:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You do not have permission to update vehicle records",
-        )
-
     car = car_crud.get(db, id=car_id)
     if not car:
         raise HTTPException(
