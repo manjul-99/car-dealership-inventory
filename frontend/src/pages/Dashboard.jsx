@@ -402,6 +402,30 @@ const Dashboard = () => {
                   key={car.id}
                   className="bg-cardBg border border-borderBg/50 rounded-2xl shadow-md flex flex-col hover:border-slate-600 transition duration-150 overflow-hidden"
                 >
+                  {/* Image Placeholder */}
+                  <div className="h-40 bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center relative group overflow-hidden border-b border-borderBg/30">
+                    <svg
+                      className="w-12 h-12 text-slate-600 group-hover:text-blue-500/80 transition duration-300"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="1.5"
+                        d="M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124l-.847-9.566A2.25 2.25 0 0 0 18.75 6H5.25a2.25 2.25 0 0 0-2.236 2.06l-.848 9.566C2.126 18.246 2.634 18.75 3.256 18.75h.024m16.5 0h-6m-9 0V14.25m6-9h6M12 5.25v2.25m0-2.25v-1.5M9 5.25V4.5m6.75 4.5a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm-9 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"
+                      />
+                    </svg>
+                    <div className="absolute bottom-3 right-3 flex items-center gap-1.5 bg-darkBg/60 backdrop-blur-md px-2 py-0.5 rounded text-xs text-slate-300 border border-borderBg/30">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full border border-white/20"
+                        style={{ backgroundColor: car.color.toLowerCase() }}
+                      ></span>
+                      <span className="capitalize">{car.color}</span>
+                    </div>
+                  </div>
+
                   {/* Card Header styling */}
                   <div className="p-5 flex-1 space-y-4">
                     <div className="flex justify-between items-start">
