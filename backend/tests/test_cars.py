@@ -430,3 +430,224 @@ def test_restock_car_validation_error(client, admin_token_headers):
         headers=admin_token_headers,
     )
     assert response.status_code == 422
+
+
+def test_read_car_by_id_success(client, sales_token_headers, admin_token_headers):
+    """Test retrieving details of a specific car by ID is successful."""
+    # Create car as admin
+    car_data = {
+        "vin": "1HGCR2F8XJA000881",
+        "make": "Ford",
+        "model": "F-150",
+        "year": 2021,
+        "price": 45000.00,
+        "mileage": 15000,
+        "color": "Black",
+        "category": "Truck",
+    }
+    create_response = client.post(
+        f"{settings.API_V1_STR}/cars/",
+        json=car_data,
+        headers=admin_token_headers,
+    )
+    car_id = create_response.json()["id"]
+
+    # Read as salesperson
+    response = client.get(
+        f"{settings.API_V1_STR}/cars/{car_id}",
+        headers=sales_token_headers,
+    )
+    assert response.status_code == 200
+    assert response.json()["make"] == "Ford"
+
+
+def test_read_car_by_id_not_found(client, sales_token_headers):
+    """Test retrieving details of a non-existent car returns 404."""
+    response = client.get(
+        f"{settings.API_V1_STR}/cars/999999",
+        headers=sales_token_headers,
+    )
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Vehicle not found in inventory"
+
+
+def test_update_car_not_found(client, admin_token_headers):
+    """Test updating details of a non-existent car returns 404."""
+    response = client.put(
+        f"{settings.API_V1_STR}/cars/999999",
+        json={"price": 100.00},
+        headers=admin_token_headers,
+    )
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Vehicle not found"
+
+
+def test_update_car_duplicate_vin(client, admin_token_headers):
+    """Test updating a car to a VIN that already exists returns 400."""
+    # Create car 1
+    car1_response = client.post(
+        f"{settings.API_V1_STR}/cars/",
+        json={
+            "vin": "1HGCR2F8XJA000882",
+            "make": "Chevrolet",
+            "model": "Tahoe",
+            "year": 2021,
+            "price": 55000.00,
+            "mileage": 12000,
+            "color": "White",
+            "category": "SUV",
+        },
+        headers=admin_token_headers,
+    )
+    car1_id = car1_response.json()["id"]
+
+    # Create car 2
+    client.post(
+        f"{settings.API_V1_STR}/cars/",
+        json={
+            "vin": "1HGCR2F8XJA000883",
+            "make": "Chevrolet",
+            "model": "Suburban",
+            "year": 2021,
+            "price": 65000.00,
+            "mileage": 10000,
+            "color": "Black",
+            "category": "SUV",
+        },
+        headers=admin_token_headers,
+    )
+
+    # Try to update car 1's VIN to car 2's VIN
+    response = client.put(
+        f"{settings.API_V1_STR}/cars/{car1_id}",
+        json={"vin": "1HGCR2F8XJA000883"},
+        headers=admin_token_headers,
+    )
+    assert response.status_code == 400
+    assert "already exists" in response.json()["detail"].lower()
+
+
+def test_delete_car_not_found(client, admin_token_headers):
+    """Test deleting non-existent car returns 404."""
+    response = client.delete(
+        f"{settings.API_V1_STR}/cars/999999",
+        headers=admin_token_headers,
+    )
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Vehicle not found"
+
+
+def test_purchase_car_not_found(client, sales_token_headers):
+    """Test purchasing non-existent car returns 404."""
+    response = client.post(
+        f"{settings.API_V1_STR}/cars/999999/purchase",
+        headers=sales_token_headers,
+    )
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Vehicle not found"
+
+
+def test_restock_car_not_found(client, admin_token_headers):
+    """Test restocking non-existent car returns 404."""
+    response = client.post(
+        f"{settings.API_V1_STR}/cars/999999/restock?quantity=5",
+        headers=admin_token_headers,
+    )
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Vehicle not found"
+
+
+def test_create_car_validation_errors(client, admin_token_headers):
+    """Test car creation schemas enforce correct validation patterns and constraints."""
+    base_car = {
+        "vin": "1HGCR2F8XJA000901",
+        "make": "Toyota",
+        "model": "Supra",
+        "year": 2022,
+        "price": 50000.00,
+        "mileage": 5000,
+        "color": "Yellow",
+        "category": "Coupe",
+        "quantity": 1,
+        "status": "available",
+    }
+
+    # 1. Invalid VIN (contains invalid char 'I')
+    car_invalid_vin = base_car.copy()
+    car_invalid_vin["vin"] = "1HGCR2F8XIA000901"  # 'I' is not allowed in VIN
+    response = client.post(
+        f"{settings.API_V1_STR}/cars/",
+        json=car_invalid_vin,
+        headers=admin_token_headers,
+    )
+    assert response.status_code == 422
+
+    # 2. Invalid VIN length (16 chars instead of 17)
+    car_short_vin = base_car.copy()
+    car_short_vin["vin"] = "1HGCR2F8XJA00090"
+    response = client.post(
+        f"{settings.API_V1_STR}/cars/",
+        json=car_short_vin,
+        headers=admin_token_headers,
+    )
+    assert response.status_code == 422
+
+    # 3. Invalid year (e.g., in the past before 1886)
+    car_old_year = base_car.copy()
+    car_old_year["year"] = 1885
+    response = client.post(
+        f"{settings.API_V1_STR}/cars/",
+        json=car_old_year,
+        headers=admin_token_headers,
+    )
+    assert response.status_code == 422
+
+    # 4. Invalid year (e.g., too far in the future)
+    car_future_year = base_car.copy()
+    car_future_year["year"] = 2100
+    response = client.post(
+        f"{settings.API_V1_STR}/cars/",
+        json=car_future_year,
+        headers=admin_token_headers,
+    )
+    assert response.status_code == 422
+
+    # 5. Negative price
+    car_neg_price = base_car.copy()
+    car_neg_price["price"] = -10.00
+    response = client.post(
+        f"{settings.API_V1_STR}/cars/",
+        json=car_neg_price,
+        headers=admin_token_headers,
+    )
+    assert response.status_code == 422
+
+    # 6. Negative mileage
+    car_neg_mileage = base_car.copy()
+    car_neg_mileage["mileage"] = -100
+    response = client.post(
+        f"{settings.API_V1_STR}/cars/",
+        json=car_neg_mileage,
+        headers=admin_token_headers,
+    )
+    assert response.status_code == 422
+
+    # 7. Negative quantity
+    car_neg_quantity = base_car.copy()
+    car_neg_quantity["quantity"] = -1
+    response = client.post(
+        f"{settings.API_V1_STR}/cars/",
+        json=car_neg_quantity,
+        headers=admin_token_headers,
+    )
+    assert response.status_code == 422
+
+    # 8. Invalid status
+    car_invalid_status = base_car.copy()
+    car_invalid_status["status"] = "on-hold"  # only available, reserved, sold allowed
+    response = client.post(
+        f"{settings.API_V1_STR}/cars/",
+        json=car_invalid_status,
+        headers=admin_token_headers,
+    )
+    assert response.status_code == 422

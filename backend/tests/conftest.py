@@ -10,18 +10,27 @@ from sqlalchemy.pool import StaticPool
 # Ensure backend directory is in the path
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+# Set DATABASE_URL environment variable for testing before importing application modules
+# This redirects any module-level database initialization/seeding to the testing database
+import os
+os.environ["DATABASE_URL"] = os.getenv("TEST_DATABASE_URL", "sqlite:///:memory:")
+
 from app.core.database import Base, get_db
 from app.core.security import get_password_hash
 from app.main import app
 from app.models.user import User
 
-# Use in-memory SQLite database for testing
-SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
+# Use in-memory SQLite database for testing, but allow override via environment variable
+SQLALCHEMY_DATABASE_URL = os.getenv("TEST_DATABASE_URL", "sqlite:///:memory:")
+
+connect_args = {}
+if SQLALCHEMY_DATABASE_URL.startswith("sqlite"):
+    connect_args["check_same_thread"] = False
 
 engine = create_engine(
     SQLALCHEMY_DATABASE_URL,
-    connect_args={"check_same_thread": False},
-    poolclass=StaticPool,
+    connect_args=connect_args,
+    poolclass=StaticPool if SQLALCHEMY_DATABASE_URL.startswith("sqlite") else None,
 )
 TestingSessionLocal = sessionmaker(
     autocommit=False, autoflush=False, bind=engine

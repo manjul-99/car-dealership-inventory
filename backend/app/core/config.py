@@ -28,8 +28,8 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "Car Dealership Inventory System"
 
     # Database Settings
-    # If not set, defaults to a local SQLite database
-    DATABASE_URL: str = "sqlite:///./inventory.db"
+    # If not set, defaults to PostgreSQL database
+    DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/inventory_db"
 
     # JWT Settings
     # Security Warning: Change the SECRET_KEY in production!
